@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output and caches
+.next/
+dist/
+out/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+blob-report/
+artifacts/
+
+# Secrets: never commit. Only the documented example is tracked.
+.env
+.env.*
+!.env.example
+
+# Local database dumps and backups (real financial data)
+*.dump
+*.sql.gz
+backups/
+
+# Tooling: keep shared agent definitions, ignore local settings
+.claude/*
+!.claude/agents/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# OS and logs
+.DS_Store
+*.log

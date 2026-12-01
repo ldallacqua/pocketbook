@@ -7,7 +7,8 @@ finance with your own numbers, without guilt or judgment.
 Self-hosted on a Mac at home, reachable only through Tailscale, with an MCP server so your AI
 assistant can read and record data for you.
 
-> **Status:** early development, stage 0 of 11. See the [roadmap](docs/roadmap.md).
+> **Status:** early development. Stage 0 of 11 (foundation) is done. See the
+> [roadmap](docs/roadmap.md).
 > Leia em português: [README.pt-BR.md](README.pt-BR.md).
 
 ## What the MVP will do
@@ -29,8 +30,9 @@ Nothing in Pocketbook is investment advice.
 
 ## Quick start
 
-Requirements: Docker (OrbStack or Docker Desktop) and pnpm 12 (`corepack enable` works). pnpm
-downloads the right Node.js (26) for the project by itself.
+Requirements: Docker (OrbStack or Docker Desktop) and pnpm 12
+([installation](https://pnpm.io/installation)). pnpm downloads the right Node.js (26) for the
+project by itself.
 
 ```bash
 pnpm run bootstrap   # .env, dependencies, local database, test browsers

@@ -5,7 +5,7 @@ and its docs are updated. "Owner tests" marks where the owner tries it for real.
 
 | # | Stage | Delivers | Owner tests | Status |
 |---|---|---|---|---|
-| 0 | Foundation | Public repo, monorepo, AGENTS.md, ADRs, `pnpm check`, local Postgres, bootstrap, CI | | in progress |
+| 0 | Foundation | Public repo, monorepo, AGENTS.md, ADRs, `pnpm check`, local Postgres, bootstrap, CI | | done |
 | 1 | Money core | `Money`, formatting, schema and migrations, operations (idempotency, change log, undo), accounts/categories/transactions in core, fictional seed | | |
 | 2 | App shell | Login (password + passkey), i18n, theme tokens, motion tokens + LazyMotion, navigation, PWA, `/dev/motion` skeleton, `pnpm screenshots` | | |
 | 3 | Transactions | Quick-add sheet with keypad, animated list, swipe actions, detail, filters, undo | | |

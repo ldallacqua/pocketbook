@@ -7,8 +7,8 @@ aprenda finanças com os seus próprios números, sem culpa e sem julgamento.
 Roda num Mac em casa, acessível só pela Tailscale, com um servidor MCP para a sua IA ler e anotar
 dados por você.
 
-> **Situação:** começo do desenvolvimento, etapa 0 de 11. Veja o [roadmap](docs/roadmap.md) (em
-> inglês). English version: [README.md](README.md).
+> **Situação:** começo do desenvolvimento. A etapa 0 de 11 (fundação) está pronta. Veja o
+> [roadmap](docs/roadmap.md) (em inglês). English version: [README.md](README.md).
 
 ## O que o MVP vai fazer
 
@@ -30,8 +30,9 @@ Nada no Pocketbook é recomendação de investimento.
 
 ## Começando
 
-Requisitos: Docker (OrbStack ou Docker Desktop) e pnpm 12 (`corepack enable` resolve). O pnpm baixa
-sozinho a versão certa do Node.js (26) para o projeto.
+Requisitos: Docker (OrbStack ou Docker Desktop) e pnpm 12
+([instalação](https://pnpm.io/installation)). O pnpm baixa sozinho a versão certa do Node.js (26)
+para o projeto.
 
 ```bash
 pnpm run bootstrap   # .env, dependências, banco local, navegadores de teste

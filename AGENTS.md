@@ -50,7 +50,9 @@ compose.yaml      local development database (project `pocketbook-dev`)
 
 Tooling notes: pnpm 12 downloads Node 26 for this project automatically (`devEngines.runtime`), so
 use `pnpm`, not `npm`. Docker (OrbStack on the owner's Mac) is required for the database and the
-secret scan.
+secret scan. Turborepo runs tasks in strict environment mode: a task only sees the environment
+variables declared for it in `turbo.json` (`env` when the value changes the task's output,
+`passThroughEnv` otherwise), so declare every new variable there.
 
 ## Before you commit
 

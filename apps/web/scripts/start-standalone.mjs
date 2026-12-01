@@ -1,5 +1,5 @@
-// Serves the production build exactly as the Docker image does: Next's standalone server,
-// with the static assets copied next to it (standalone output does not include them).
+// Serves the production build on loopback with Next's standalone server, the same server the Docker
+// image runs, with the static assets copied next to it (standalone output does not include them).
 import { spawn } from "node:child_process";
 import { cpSync, existsSync } from "node:fs";
 import path from "node:path";
@@ -25,7 +25,8 @@ const child = spawn(process.execPath, [server], {
   stdio: "inherit",
   env: { ...process.env, PORT: process.env.PORT ?? "3210", HOSTNAME: "127.0.0.1" },
 });
-child.on("exit", (code) => process.exit(code ?? 0));
+// A server killed by a signal it did not handle (for example SIGKILL) is a failure, not exit 0.
+child.on("exit", (code) => process.exit(code ?? 1));
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => child.kill(signal));
 }

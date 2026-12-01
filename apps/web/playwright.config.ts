@@ -22,10 +22,11 @@ export default defineConfig({
     },
   ],
   webServer: {
-    // `turbo run test:e2e` builds first; this serves the production build.
+    // `turbo run test:e2e` builds first; this serves the production build. Never reuse a server
+    // that is already running: it could be an older build, and `pnpm check` would test stale code.
     command: `PORT=${PORT} pnpm start`,
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 60_000,
   },
 });

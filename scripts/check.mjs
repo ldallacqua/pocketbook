@@ -12,12 +12,18 @@ const steps = [
   ...(skipE2e ? [] : [["e2e (phone + desktop)", "pnpm test:e2e"]]),
 ];
 
+// Durations, not money, but toFixed is banned repo-wide (lint/no-float-money.grit).
+const oneDecimal = new Intl.NumberFormat("en", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
 const results = [];
 for (const [name, command] of steps) {
   console.log(`\n━━ ${name} ━━ ${command}`);
   const started = performance.now();
   const { status } = spawnSync(command, { shell: true, stdio: "inherit" });
-  const seconds = ((performance.now() - started) / 1000).toFixed(1);
+  const seconds = oneDecimal.format((performance.now() - started) / 1000);
   results.push([name, status === 0, seconds]);
   if (status !== 0) break;
 }

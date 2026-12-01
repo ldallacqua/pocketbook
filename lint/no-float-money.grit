@@ -1,0 +1,16 @@
+language js
+
+// Money is integer cents (ADR 0005). parseFloat and toFixed are how floating point sneaks into
+// amounts, so they are banned everywhere; use moneyFromDecimal / formatMoney from @pocketbook/core.
+or {
+  `parseFloat($_)`,
+  `Number.parseFloat($_)`,
+  `$_.toFixed($_)`,
+  `$_.toFixed()`
+} as $call where {
+  register_diagnostic(
+    span = $call,
+    message = "No floating point for money: use integer cents with moneyFromDecimal / formatMoney (@pocketbook/core).",
+    severity = "error"
+  )
+}

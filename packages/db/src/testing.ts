@@ -3,8 +3,8 @@ import { PGlite } from "@electric-sql/pglite";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { type Database, MIGRATIONS_DIR } from "./index";
-import * as schema from "./schema";
+import { type Database, schema } from "./index";
+import { MIGRATIONS_DIR } from "./migrations-dir";
 
 export type TestDatabase = {
   db: Database;
@@ -21,7 +21,7 @@ export async function createTestDatabase(): Promise<TestDatabase> {
     db,
     reset: async () => {
       await db.execute(
-        sql`truncate change_log, operations, transactions, categories, accounts restart identity cascade`,
+        sql`truncate change_log, operations, transactions, categories, accounts, auth_users restart identity cascade`,
       );
     },
     close: () => client.close(),

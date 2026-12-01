@@ -1,9 +1,12 @@
-import { fileURLToPath } from "node:url";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import * as schema from "./schema";
+import * as authSchemaModule from "./auth-schema";
+import * as domainSchema from "./schema";
 
+const schema = { ...domainSchema, ...authSchemaModule };
+
+export * from "./auth-schema";
 export * from "./enums";
 export * from "./schema";
 export { schema };
@@ -14,8 +17,6 @@ export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 /** Either a database or a transaction: what read functions accept. */
 export type Executor = Database | Transaction;
-
-export const MIGRATIONS_DIR = fileURLToPath(new URL("../migrations", import.meta.url));
 
 export type DatabaseHandle = { db: Database; close: () => Promise<void> };
 

@@ -8,6 +8,7 @@ export type DomainErrorCode =
   | "invalid_money"
   | "currency_mismatch"
   | "in_use"
+  | "duplicate"
   | "idempotency_key_reused"
   | "already_undone"
   | "not_undoable"

@@ -50,7 +50,7 @@ export function WelcomeFlow({ minLength }: { minLength: number }) {
       </p>
       <div className="h-1 overflow-hidden rounded-chip bg-muted" aria-hidden>
         <div
-          className="h-full origin-left rounded-chip bg-primary transition-transform duration-(--duration-spring-gentle) ease-(--ease-spring-gentle) motion-reduce:transition-none"
+          className="h-full origin-left rounded-chip bg-primary transition-transform duration-(--duration-spring-gentle) ease-(--ease-spring-gentle) calm:transition-none"
           style={{ transform: `scaleX(${step / TOTAL_STEPS})` }}
         />
       </div>

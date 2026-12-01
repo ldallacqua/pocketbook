@@ -62,3 +62,35 @@ test("the app is installable: manifest and icons", async ({ request }) => {
     expect(response.headers()["content-type"]).toBe("image/png");
   }
 });
+
+test("changing tabs crossfades the content through a View Transition (M10)", async ({ page }) => {
+  await page.goto("/");
+  const supported = await page.evaluate(() => "startViewTransition" in document);
+  test.skip(!supported, "this browser navigates without View Transitions");
+  // Count the transitions React starts, without changing what they do.
+  await page.evaluate(() => {
+    const original = document.startViewTransition.bind(document);
+    const counter = window as unknown as { transitions: number };
+    counter.transitions = 0;
+    document.startViewTransition = ((update: Parameters<typeof original>[0]) => {
+      counter.transitions += 1;
+      return original(update);
+    }) as typeof document.startViewTransition;
+  });
+  const nav = page
+    .getByRole("navigation", { name: "Navegação principal" })
+    .filter({ visible: true });
+  await nav.getByRole("link", { name: "Plano" }).click();
+  await expect(page).toHaveURL(/\/plan$/);
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { transitions: number }).transitions))
+    .toBeGreaterThan(0);
+});
+
+test('"Reduzir sempre" reaches CSS animations too', async ({ page }) => {
+  await page.goto("/settings/appearance");
+  await page.getByRole("radio", { name: "Reduzir sempre" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
+  await page.getByRole("radio", { name: "Seguir o sistema" }).click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-motion", "reduce");
+});

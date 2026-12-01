@@ -6,6 +6,18 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* `calm:` applies the reduced-motion version (design §12.5 rule 3) when the OS asks for it or the
+   owner chose "Reduzir sempre" in Ajustes (data-motion="reduce" on <html>). Use it instead of
+   `motion-reduce:`, which only knows the OS. */
+@custom-variant calm {
+  @media (prefers-reduced-motion: reduce) {
+    @slot;
+  }
+  &:where([data-motion="reduce"] *) {
+    @slot;
+  }
+}
+
 :root {
   color-scheme: light;
   --radius: 0.75rem;
@@ -530,4 +542,43 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+}
+
+/* Page transitions (motion M10, tab content M9): the content column crossfades through React's
+   <ViewTransition> (class "page"). The root is not captured, so the navigation stays live and
+   its tab pill keeps its own spring. Browsers without View Transitions just navigate. */
+:root {
+  view-transition-name: none;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+::view-transition-group(.page) {
+  animation-duration: var(--duration-slow);
+}
+::view-transition-old(.page) {
+  animation: page-out var(--duration-base) var(--ease-exit) both;
+}
+::view-transition-new(.page) {
+  animation: page-in var(--duration-slow) var(--ease-spring-smooth) both;
+}
+/* Reduced version: a 120 ms crossfade, never a jump cut. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.page),
+  ::view-transition-old(.page),
+  ::view-transition-new(.page) {
+    animation-duration: var(--duration-fast);
+  }
+}
+:root[data-motion="reduce"]::view-transition-group(.page),
+:root[data-motion="reduce"]::view-transition-old(.page),
+:root[data-motion="reduce"]::view-transition-new(.page) {
+  animation-duration: var(--duration-fast);
 }

@@ -42,7 +42,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const locale = await getLocale();
   const alwaysReduce = (await cookies()).get(MOTION_COOKIE)?.value === "reduce";
   return (
-    <html lang={locale} className={`${sans.variable} ${display.variable}`} suppressHydrationWarning>
+    <html
+      lang={locale}
+      className={`${sans.variable} ${display.variable}`}
+      data-motion={alwaysReduce ? "reduce" : undefined}
+      suppressHydrationWarning
+    >
       <body className="min-h-dvh antialiased">
         <NextIntlClientProvider>
           <Providers alwaysReduce={alwaysReduce}>{children}</Providers>

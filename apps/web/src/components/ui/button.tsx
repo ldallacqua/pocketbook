@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 // Press feedback is CSS (motion M15): scale 0.96 with --duration-fast, none under reduced motion.
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-lg font-semibold whitespace-nowrap select-none transition-[background-color,color,transform] duration-(--duration-fast) ease-out active:scale-[0.96] motion-reduce:active:scale-100 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-5 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 rounded-lg font-semibold whitespace-nowrap select-none transition-[background-color,color,transform] duration-(--duration-fast) ease-out active:scale-[0.96] calm:active:scale-100 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-5 [&_svg]:shrink-0",
   {
     variants: {
       variant: {

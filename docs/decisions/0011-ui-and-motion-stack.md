@@ -33,3 +33,11 @@ animation, and `/dev/motion` demonstrates all of it.
 - PWA: manifest and icons only (icons drawn with `next/og` from the app mark, no binary files). No
   service worker until offline support (post-MVP, ADR 0016): iOS and current Chrome install
   without one, and it avoids stale caches around login.
+- Page transitions (M10) use React's stable `<ViewTransition>` (React 19.3, bundled with Next 16.4,
+  no flag needed) around the content column, as a crossfade. The root is excluded
+  (`view-transition-name: none`), otherwise its snapshot would hide the live tab pill (M9). Push
+  and pop directions arrive with the first detail pages (stage 3).
+- The `calm:` Tailwind variant applies reduced versions for the OS setting or the app setting
+  (`data-motion="reduce"` on `<html>`), so CSS transitions honor "Reduzir sempre" like Motion does.
+- `lint/no-motion-literals.grit` enforces design §12.5 rule 4 (no spring or duration literals
+  outside the tokens file).

@@ -189,6 +189,14 @@ Brazilian terms without an English equivalent keep their name in code, lowercase
   (overdue statement, revolving credit, security, backups) stay clear and kind. See design §10.
 - Motion: tokens in one place, only `transform` and `opacity`, never delay an action,
   reduced motion is reduced but never broken, Motion loaded lazily. See design §12 and `/dev/motion`.
+  - Motion values come from `src/lib/motion/tokens.ts`; `lint/no-motion-literals.grit` fails on a
+    hand-written spring or duration anywhere else. CSS uses the `--duration-*` and `--ease-*`
+    variables.
+  - Reduced versions use the `calm:` variant (OS setting **or** "Reduzir sempre"), never
+    `motion-reduce:`, which only knows the OS.
+  - Route changes crossfade the content column through React's `<ViewTransition>` (class `page`,
+    styled in `globals.css`); the root is not captured, so the navigation stays live.
+  - `/dev/motion` lists M1–M18; mark a row "in use" (`IN_USE`) when a screen implements it.
 - Accessibility: touch targets ≥ 44px, contrast as computed in design §2.6, color never the only
   signal, every gesture has a non-gesture alternative.
 - Nothing is investment advice, and the UI says so kindly where it matters.

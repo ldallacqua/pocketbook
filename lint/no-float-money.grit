@@ -8,9 +8,5 @@ or {
   `$_.toFixed($_)`,
   `$_.toFixed()`
 } as $call where {
-  register_diagnostic(
-    span = $call,
-    message = "No floating point for money: use integer cents with moneyFromDecimal / formatMoney (@pocketbook/core).",
-    severity = "error"
-  )
+  register_diagnostic(span=$call, message="No floating point for money: use integer cents with moneyFromDecimal / formatMoney (@pocketbook/core).", severity="error")
 }

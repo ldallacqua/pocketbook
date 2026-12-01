@@ -6,18 +6,9 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": [
-      "**",
-      "!**/.next",
-      "!**/.turbo",
-      "!**/dist",
-      "!**/next-env.d.ts",
-      "!**/*.md"
-    ]
+    "includes": ["**", "!**/.next", "!**/.turbo", "!**/dist", "!**/next-env.d.ts", "!**/*.md"]
   },
-  "plugins": [
-    "./lint/no-float-money.grit"
-  ],
+  "plugins": ["./lint/no-float-money.grit"],
   "formatter": {
     "enabled": true,
     "indentStyle": "space",

@@ -17,3 +17,12 @@
 ## Alternatives
 
 ESLint + Prettier: more plugins (React Compiler rules), slower and two tools to configure.
+
+## Implementation notes (stage 2, 2026-12-01)
+
+- e2e tests run against the production build and a real Postgres: the web server command first
+  recreates `pocketbook_e2e` (migrations + fictional data; the script refuses any database whose
+  name does not end in `_e2e`). CI provides a Postgres 18 service container.
+- A `setup` project creates the owner through `/welcome` and saves the session for the others.
+- `pnpm screenshots` captures every main screen at 390 and 1440 px in light and dark for the
+  design review (stage 11).

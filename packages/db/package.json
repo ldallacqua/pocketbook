@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./enums": "./src/enums.ts",
     "./env": "./src/env.ts",
+    "./migrations-dir": "./src/migrations-dir.ts",
     "./testing": "./src/testing.ts"
   },
   "scripts": {

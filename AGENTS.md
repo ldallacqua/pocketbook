@@ -20,7 +20,13 @@ Do not build ahead of the roadmap without the owner's go-ahead.
 ## Repository layout
 
 ```
-apps/web          Next.js app: UI, server actions, /dev/motion           (exists)
+apps/web          Next.js app: UI, server actions, auth, /dev/motion     (exists)
+                    src/app/(auth)  login, first-run welcome (no navigation)
+                    src/app/(app)   everything behind login, inside the app shell
+                    src/server      db connection, Better Auth, session guard (server-only)
+                    src/lib/motion  motion tokens, LazyMotion provider
+                    messages/       pt-BR.json and en.json (UI strings)
+                    e2e/            Playwright: owner setup, flows, screenshots
 apps/mcp          MCP server (Streamable HTTP, token auth)               (stage 10)
 apps/worker       scheduled jobs: rates, recurring, insights             (stage 6–9)
 packages/core     business rules shared by web, mcp and worker; fictional seed (exists)
@@ -41,7 +47,8 @@ compose.yaml      local development database (project `pocketbook-dev`)
 | `pnpm lint` / `pnpm format` | Biome check / fix (lint + format) |
 | `pnpm typecheck` | TypeScript 7 across all packages |
 | `pnpm test` | Vitest (unit and integration) |
-| `pnpm test:e2e` | Playwright on phone (WebKit) and desktop (Chromium) |
+| `pnpm test:e2e` | Playwright on phone (WebKit) and desktop (Chromium), against a fresh `pocketbook_e2e` database |
+| `pnpm screenshots` | Every main screen at 390 and 1440 px, light and dark, into `artifacts/screenshots` (not in `check`) |
 | `pnpm secrets:scan` | gitleaks over history, changes and new files |
 | `pnpm db:up` / `pnpm db:down` | Start / stop the local database |
 | `pnpm db:generate` | Write a new SQL migration from the schema diff (`packages/db/migrations`) |
@@ -50,13 +57,25 @@ compose.yaml      local development database (project `pocketbook-dev`)
 | `pnpm db:reset` | Delete the local development database and recreate it with fictional data |
 | `pnpm check` | **Everything above except the db scripts, fail-fast. Run it before every commit.** |
 
-`screenshots` is added in stage 2; keep this table current.
+Keep this table current.
 
 Tooling notes: pnpm 12 downloads Node 26 for this project automatically (`devEngines.runtime`), so
-use `pnpm`, not `npm`. Docker (OrbStack on the owner's Mac) is required for the database and the
-secret scan. Turborepo runs tasks in strict environment mode: a task only sees the environment
-variables declared for it in `turbo.json` (`env` when the value changes the task's output,
-`passThroughEnv` otherwise), so declare every new variable there.
+use `pnpm`, not `npm`. Docker (OrbStack on the owner's Mac) is required for the database, the e2e
+tests and the secret scan. Turborepo runs tasks in strict environment mode: a task only sees the
+environment variables declared for it in `turbo.json` (`env` when the value changes the task's
+output, `passThroughEnv` otherwise), so declare every new variable there. pnpm refuses packages
+published less than a day ago (`minimumReleaseAge`): when adding a dependency, pick a version at
+least a day old instead of relaxing the policy.
+
+Web app notes:
+- The UI never queries the database: pages and server actions call `@pocketbook/core/server`.
+  Better Auth is the one exception, writing its own `auth_*` tables (ADR 0009).
+- Every page under `src/app/(app)` is behind login (its layout calls `requireOwner()`); every
+  server action starts with `requireOwner()` too.
+- UI strings live in `messages/pt-BR.json` and `messages/en.json`, typed: a missing key is a type
+  error, and a unit test fails if the two files differ in keys or `{arguments}`.
+- Components follow shadcn/ui on Radix (`src/components/ui`), with the design's tokens and focus.
+- e2e tests run with `locale: "pt-BR"`; the app preselects the device language.
 
 ## Before you commit
 
@@ -170,6 +189,14 @@ Brazilian terms without an English equivalent keep their name in code, lowercase
   (overdue statement, revolving credit, security, backups) stay clear and kind. See design §10.
 - Motion: tokens in one place, only `transform` and `opacity`, never delay an action,
   reduced motion is reduced but never broken, Motion loaded lazily. See design §12 and `/dev/motion`.
+  - Motion values come from `src/lib/motion/tokens.ts`; `lint/no-motion-literals.grit` fails on a
+    hand-written spring or duration anywhere else. CSS uses the `--duration-*` and `--ease-*`
+    variables.
+  - Reduced versions use the `calm:` variant (OS setting **or** "Reduzir sempre"), never
+    `motion-reduce:`, which only knows the OS.
+  - Route changes crossfade the content column through React's `<ViewTransition>` (class `page`,
+    styled in `globals.css`); the root is not captured, so the navigation stays live.
+  - `/dev/motion` lists M1–M18; mark a row "in use" (`IN_USE`) when a screen implements it.
 - Accessibility: touch targets ≥ 44px, contrast as computed in design §2.6, color never the only
   signal, every gesture has a non-gesture alternative.
 - Nothing is investment advice, and the UI says so kindly where it matters.

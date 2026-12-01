@@ -2,6 +2,7 @@
 // from server code (server actions, the MCP server, the worker, scripts), never from a client
 // component. Every write here runs as an operation (ADR 0007).
 export * from "./accounts/service";
+export * from "./auth/owner";
 export * from "./categories/defaults";
 export * from "./categories/service";
 export * from "./operations/context";

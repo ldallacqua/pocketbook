@@ -1,3 +1,8 @@
 packages:
   - apps/*
   - packages/*
+
+# Dependency install scripts are denied unless listed here with a reason. esbuild (used by tsx
+# and drizzle-kit) works from its prebuilt platform package without its postinstall check.
+allowBuilds:
+  esbuild: false

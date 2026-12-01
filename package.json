@@ -21,12 +21,18 @@
     "test:e2e": "turbo run test:e2e",
     "db:up": "docker compose up -d --wait db",
     "db:down": "docker compose down",
+    "db:generate": "pnpm --filter @pocketbook/db run generate",
+    "db:migrate": "pnpm --filter @pocketbook/db run migrate",
+    "db:seed": "pnpm --filter @pocketbook/core run seed",
+    "db:reset": "docker compose down --volumes && pnpm db:up && pnpm db:migrate && pnpm db:seed",
     "secrets:scan": "node scripts/secrets-scan.mjs",
     "bootstrap": "node scripts/bootstrap.mjs",
     "check": "node scripts/check.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
+    "@types/node": "26.6.11",
+    "tsx": "4.23.15",
     "turbo": "2.11.13",
     "typescript": "7.0.2",
     "vitest": "5.1.2"

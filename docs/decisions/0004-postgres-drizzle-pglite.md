@@ -26,3 +26,12 @@ fine; Drizzle keeps SQL visible with less ceremony.
 
 Anything PGlite does not support (extensions, some functions) must be avoided or generated in code;
 IDs are generated in core for this reason (ADR 0006).
+
+## Implementation notes (stage 1, 2026-12-01)
+
+- Drizzle ORM 0.45 and drizzle-kit 0.31 (1.0 was a release candidate). postgres.js 3.4, the line
+  Drizzle 0.45 is tested against (4.0 was a month old; 3.4 is still maintained). PGlite 0.6.
+- Timestamps use Drizzle's string mode, so a row survives the JSON round trip of the change log.
+- The database enforces the money invariants itself: a composite foreign key keeps a transaction
+  in its account's currency, and CHECK constraints keep expenses negative, income positive,
+  nothing zero, and transfers grouped.

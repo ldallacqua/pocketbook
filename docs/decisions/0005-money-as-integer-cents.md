@@ -23,3 +23,14 @@ Floating point cannot represent cents exactly. The app mixes BRL and USD and con
 
 Slightly more ceremony in code; no rounding drift, and the "how did we get this number" panels can
 show exact sums.
+
+## Implementation notes (stage 1, 2026-12-01)
+
+- In TypeScript, cents are a `number` that must be a safe integer (checked on every operation;
+  overflow throws instead of rounding). That keeps amounts JSON-friendly for server actions and
+  MCP. Rate math (stage 7) uses `bigint`.
+- Decimal text converts digit by digit (`moneyFromDecimal`, `toDecimalString`); `formatMoney`
+  hands Intl an exact decimal string, never a float. pt-BR keeps Intl's no-break space
+  (`R$ 1.234,56` with U+00A0), so an amount never wraps.
+- The lint rule is a Biome GritQL plugin, `lint/no-float-money.grit`. It bans `parseFloat` and
+  `toFixed` everywhere, with no exceptions so far.

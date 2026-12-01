@@ -18,3 +18,4 @@
 | [0014](0014-backups.md) | restic backups: local + iCloud Drive, monthly restore test |
 | [0015](0015-fx-and-card-rules.md) | PTAX compra reference; statement and installment rules |
 | [0016](0016-mvp-product-defaults.md) | MVP product defaults |
+| [0017](0017-core-entry-points-and-operation-scope.md) | Core entry points (pure, server) and the operation scope |

@@ -31,6 +31,10 @@ run("pnpm install");
 step("Starting the local database");
 run("docker compose up -d --wait db");
 
+step("Applying migrations and filling an empty database with fictional data");
+run("pnpm db:migrate");
+run("pnpm db:seed");
+
 step("Installing Playwright browsers (phone = WebKit, desktop = Chromium)");
 run("pnpm --filter @pocketbook/web exec playwright install chromium webkit");
 

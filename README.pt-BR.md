@@ -7,8 +7,9 @@ aprenda finanças com os seus próprios números, sem culpa e sem julgamento.
 Roda num Mac em casa, acessível só pela Tailscale, com um servidor MCP para a sua IA ler e anotar
 dados por você.
 
-> **Situação:** começo do desenvolvimento. A etapa 0 de 11 (fundação) está pronta. Veja o
-> [roadmap](docs/roadmap.md) (em inglês). English version: [README.md](README.md).
+> **Situação:** começo do desenvolvimento. As etapas 0 e 1 de 11 (fundação e núcleo do dinheiro)
+> estão prontas. Veja o [roadmap](docs/roadmap.md) (em inglês). English version:
+> [README.md](README.md).
 
 ## O que o MVP vai fazer
 
@@ -35,7 +36,7 @@ Requisitos: Docker (OrbStack ou Docker Desktop) e pnpm 12
 para o projeto.
 
 ```bash
-pnpm run bootstrap   # .env, dependências, banco local, navegadores de teste
+pnpm run bootstrap   # .env, dependências, banco local com dados fictícios, navegadores de teste
 pnpm dev             # http://localhost:3210
 pnpm check           # lint, tipos, testes, varredura de segredos, e2e
 ```

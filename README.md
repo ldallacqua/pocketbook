@@ -7,7 +7,7 @@ finance with your own numbers, without guilt or judgment.
 Self-hosted on a Mac at home, reachable only through Tailscale, with an MCP server so your AI
 assistant can read and record data for you.
 
-> **Status:** early development. Stage 0 of 11 (foundation) is done. See the
+> **Status:** early development. Stages 0 and 1 of 11 (foundation, money core) are done. See the
 > [roadmap](docs/roadmap.md).
 > Leia em português: [README.pt-BR.md](README.pt-BR.md).
 
@@ -35,7 +35,7 @@ Requirements: Docker (OrbStack or Docker Desktop) and pnpm 12
 project by itself.
 
 ```bash
-pnpm run bootstrap   # .env, dependencies, local database, test browsers
+pnpm run bootstrap   # .env, dependencies, local database with fictional data, test browsers
 pnpm dev             # http://localhost:3210
 pnpm check           # lint, types, unit tests, secret scan, e2e
 ```

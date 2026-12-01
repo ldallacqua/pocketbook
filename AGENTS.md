@@ -23,8 +23,8 @@ Do not build ahead of the roadmap without the owner's go-ahead.
 apps/web          Next.js app: UI, server actions, /dev/motion           (exists)
 apps/mcp          MCP server (Streamable HTTP, token auth)               (stage 10)
 apps/worker       scheduled jobs: rates, recurring, insights             (stage 6–9)
-packages/core     business rules shared by web, mcp and worker           (exists)
-packages/db       Drizzle schema, SQL migrations, fictional seed         (stage 1)
+packages/core     business rules shared by web, mcp and worker; fictional seed (exists)
+packages/db       Drizzle schema, SQL migrations, connection, PGlite test db  (exists)
 packages/content  glossary, lessons, simulator texts (pt-BR and en)      (stage 9)
 docs/             product brief, design, decisions (ADRs), roadmap, agents
 scripts/          bootstrap, check, secret scan
@@ -35,7 +35,7 @@ compose.yaml      local development database (project `pocketbook-dev`)
 
 | Command | What it does |
 |---|---|
-| `pnpm run bootstrap` | One-command setup of a fresh clone: `.env`, install, database, browsers |
+| `pnpm run bootstrap` | One-command setup of a fresh clone: `.env`, install, database, migrations, fictional data, browsers |
 | `pnpm dev` | Run the app at http://localhost:3210 |
 | `pnpm build` | Production build |
 | `pnpm lint` / `pnpm format` | Biome check / fix (lint + format) |
@@ -44,9 +44,13 @@ compose.yaml      local development database (project `pocketbook-dev`)
 | `pnpm test:e2e` | Playwright on phone (WebKit) and desktop (Chromium) |
 | `pnpm secrets:scan` | gitleaks over history, changes and new files |
 | `pnpm db:up` / `pnpm db:down` | Start / stop the local database |
-| `pnpm check` | **Everything above, fail-fast. Run it before every commit.** |
+| `pnpm db:generate` | Write a new SQL migration from the schema diff (`packages/db/migrations`) |
+| `pnpm db:migrate` | Apply pending migrations to the database in `DATABASE_URL` |
+| `pnpm db:seed` | Fill an **empty** database with fictional data (refuses one that has data) |
+| `pnpm db:reset` | Delete the local development database and recreate it with fictional data |
+| `pnpm check` | **Everything above except the db scripts, fail-fast. Run it before every commit.** |
 
-`db:migrate`, `db:seed` and `screenshots` are added in stages 1 and 2; keep this table current.
+`screenshots` is added in stage 2; keep this table current.
 
 Tooling notes: pnpm 12 downloads Node 26 for this project automatically (`devEngines.runtime`), so
 use `pnpm`, not `npm`. Docker (OrbStack on the owner's Mac) is required for the database and the
@@ -113,7 +117,12 @@ Brazilian terms without an English equivalent keep their name in code, lowercase
 ## Money rules (non-negotiable)
 
 - Money is **integer cents** with its **currency** stored next to it (`amount_cents` + `currency`).
-  Never floating point for amounts. Never `parseFloat`, `toFixed` or `Number * rate` on money.
+  Never floating point for amounts. Never `parseFloat`, `toFixed` or `Number * rate` on money; the
+  lint rule `lint/no-float-money.grit` fails the build on the first two. In TypeScript use the
+  `Money` type and its functions (`money`, `add`, `sum`, `moneyFromDecimal`, `formatMoney`).
+- Service inputs take income and expense amounts as a **positive magnitude**; core stores the sign.
+  Adjustments are signed. An account's opening balance is an `adjustment` entry with
+  `system_key = 'opening_balance'`, so a balance is the sum of its posted, live entries.
 - Rates (FX, interest) are exact decimals (string in, scaled integer math), and every rounding is
   explicit and tested. Simulators may compute rates in floating point but round to cents at each
   defined step.
@@ -130,9 +139,22 @@ Brazilian terms without an English equivalent keep their name in code, lowercase
 - **Business rules live in `packages/core`.** The UI (server actions), the MCP server and the worker
   call core; none of them talks to the database on its own, and **the AI never touches the
   database**.
+- Core has two entry points (ADR 0017): `@pocketbook/core` is pure (money, dates, inputs, errors)
+  and safe in client components; `@pocketbook/core/server` holds the services that use the
+  database. Never import `/server` from client code.
 - Every write is an **operation**: who (owner, MCP token, system), `source`, optional
   `idempotency_key`, and a before/after change log. That is what makes MCP changes auditable and
-  undoable, and repeated calls harmless.
+  undoable, and repeated calls harmless. A service is `fn(ctx, input, { idempotencyKey })` and
+  writes only through the operation scope (`op.insert`, `op.update`, `op.softDelete`), which logs
+  every change. Undo is refused when anything the operation touched changed since.
+- An operation's work **may run more than once** (it is retried after a deadlock), so it does
+  nothing outside the database transaction: no network calls, files or messages inside it. Fetch
+  first, then write. Validate every id and filter with the Zod schemas in `inputs.ts`, so bad
+  input is a `validation` error and never a raw database error.
+- Errors are `DomainError` with a `code` (`validation`, `not_found`, `in_use`, `undo_conflict`, …);
+  the UI and MCP map codes to kind messages.
+- Integration tests run on PGlite (in-process Postgres) with `setupTestDatabase()` from
+  `packages/core/src/test-support.ts`; no container needed.
 - Deletion is soft (`deleted_at`). Reads exclude deleted rows by default.
 - Transactions keep `source`, `external_id` and a `dedupe_key` so file import and Open Finance can be
   added without schema surgery.
@@ -156,8 +178,8 @@ Brazilian terms without an English equivalent keep their name in code, lowercase
 
 1. Find it in the roadmap and the design doc; confirm the stage is current.
 2. Domain first: types and rules in `packages/core` with Vitest tests (money and dates especially).
-3. Schema changes in `packages/db` as a new SQL migration (never edit an applied one); update the
-   fictional seed.
+3. Schema changes in `packages/db/src/schema.ts`, then `pnpm db:generate` for a new SQL migration
+   (never edit an applied one); update the fictional seed (`packages/core/src/seed`).
 4. Expose it: server action and UI in `apps/web` (strings in both locales), and, when relevant, an
    MCP tool in `apps/mcp` that calls the same core function.
 5. A Playwright test for any main flow, on phone and desktop.
@@ -174,6 +196,8 @@ Brazilian terms without an English equivalent keep their name in code, lowercase
   **never `tailscale funnel`**.
 - Backups are encrypted (ADR 0014). Do not add a code path that writes unencrypted data off the
   machine.
+- Dependency install scripts are denied by default (`allowBuilds` in `pnpm-workspace.yaml`). Allow
+  one only when the package does not work without it, with the reason in a comment.
 
 ## Deployment
 

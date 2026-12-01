@@ -16,13 +16,40 @@ try {
 }
 
 step("Environment file");
-if (existsSync(".env")) {
-  console.log(".env already exists; leaving it as is.");
+// Adds every key of .env.example that .env lacks, so a new release's settings arrive without
+// touching existing values. Each placeholder secret gets its own random value; DATABASE_URL
+// reuses the database password it points at.
+const PLACEHOLDER = "generated-by-bootstrap";
+const LINE = /^([A-Z0-9_]+)=(.*)$/;
+const parse = (text) =>
+  new Map(
+    text
+      .split("\n")
+      .map((line) => line.match(LINE))
+      .filter(Boolean)
+      .map(([, key, value]) => [key, value]),
+  );
+const example = parse(readFileSync(".env.example", "utf8"));
+const currentText = existsSync(".env") ? readFileSync(".env", "utf8") : "";
+const current = parse(currentText);
+const dbPassword = current.get("POSTGRES_PASSWORD") ?? randomBytes(18).toString("base64url");
+
+const added = [];
+for (const [key, value] of example) {
+  if (current.has(key)) continue;
+  let filled;
+  if (key === "POSTGRES_PASSWORD") filled = dbPassword;
+  else if (value === PLACEHOLDER) filled = randomBytes(32).toString("base64url");
+  else filled = value.split(PLACEHOLDER).join(dbPassword);
+  added.push(`${key}=${filled}`);
+}
+
+if (added.length === 0) {
+  console.log(".env is complete; leaving it as is.");
 } else {
-  const password = randomBytes(18).toString("base64url");
-  const env = readFileSync(".env.example", "utf8").replaceAll("generated-by-bootstrap", password);
-  writeFileSync(".env", env, { mode: 0o600 });
-  console.log("Created .env with a generated database password.");
+  const separator = currentText === "" || currentText.endsWith("\n") ? "" : "\n";
+  writeFileSync(".env", `${currentText}${separator}${added.join("\n")}\n`, { mode: 0o600 });
+  console.log(`Added to .env: ${added.map((line) => line.split("=")[0]).join(", ")}`);
 }
 
 step("Installing dependencies");

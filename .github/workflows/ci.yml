@@ -17,6 +17,23 @@ jobs:
     name: pnpm check
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # A throwaway Postgres for the e2e tests, which create their own `pocketbook_e2e` database.
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: pocketbook
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: pocketbook
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U pocketbook"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://pocketbook:ci-only@127.0.0.1:54329/pocketbook
     steps:
       - uses: actions/checkout@v7
         with:

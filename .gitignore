@@ -37,3 +37,6 @@ backups/
 # OS and logs
 .DS_Store
 *.log
+
+# Playwright sessions (e2e only)
+apps/web/e2e/.auth/

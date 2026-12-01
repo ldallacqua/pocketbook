@@ -9,6 +9,7 @@
     "./server": "./src/server.ts"
   },
   "scripts": {
+    "e2e:db": "tsx src/seed/e2e-db.ts",
     "seed": "tsx src/seed/run.ts",
     "typecheck": "tsc -p tsconfig.json"
   },

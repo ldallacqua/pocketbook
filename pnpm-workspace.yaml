@@ -2,7 +2,14 @@ packages:
   - apps/*
   - packages/*
 
-# Dependency install scripts are denied unless listed here with a reason. esbuild (used by tsx
-# and drizzle-kit) works from its prebuilt platform package without its postinstall check.
+# Dependency install scripts are denied unless listed here with a reason. These work from their
+# prebuilt platform packages without their postinstall step:
+# - esbuild (tsx, drizzle-kit)
+# - @parcel/watcher and @swc/core (pulled in by next-intl's tooling)
 allowBuilds:
   esbuild: false
+  "@parcel/watcher": false
+  "@swc/core": false
+
+minimumReleaseAgeExclude:
+  - lucide-react@1.85.0

@@ -1,3 +1,4 @@
+// biome-ignore-all lint/plugin: this file is where motion values are defined (design §12.2).
 // Motion tokens (docs/design.md §12.2): the only place spring, duration and stagger values live.
 // globals.css mirrors them as CSS variables for CSS transitions. Components import from here and
 // never write their own spring or duration literals.

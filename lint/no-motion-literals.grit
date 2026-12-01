@@ -1,0 +1,15 @@
+language js
+
+// Motion values live in one place, apps/web/src/lib/motion/tokens.ts (design §12.5 rule 4).
+// Elsewhere a spring or duration is a token, never a number written by hand.
+or {
+  `visualDuration: $value`,
+  `bounce: $value`,
+  `stiffness: $value`,
+  `damping: $value`,
+  `delay: $value`,
+  `duration: $value`
+} as $property where {
+  $value <: r"[0-9.]+",
+  register_diagnostic(span=$property, message="Motion values come from lib/motion/tokens.ts (spring, duration, stagger), not literals.", severity="error")
+}

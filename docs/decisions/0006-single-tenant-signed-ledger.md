@@ -22,3 +22,10 @@
 ## Consequences
 
 A household mode later would need a migration adding ownership; accepted, since it is out of scope.
+
+## Implementation notes (stage 1, 2026-12-01)
+
+- The opening balance is not a column: it is an `adjustment` entry with
+  `system_key = 'opening_balance'`, dated on the account's opening date. A balance is therefore
+  just the sum of posted, live entries.
+- `dedupe_key` is `occurred_on|amount_cents`, indexed per account.

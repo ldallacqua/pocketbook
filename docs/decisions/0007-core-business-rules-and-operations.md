@@ -25,3 +25,13 @@ duplicate data.
 
 Slightly more code per write; in exchange, an Activity screen with undo, safe retries, and a single
 place to test rules.
+
+## Implementation notes (stage 1, 2026-12-01)
+
+- An idempotency key is unique per actor. The request is hashed (SHA-256 of canonical JSON), so
+  the same key with a different request is refused (`idempotency_key_reused`) instead of
+  silently returning the old result.
+- Undo compares each touched row with the state the operation left (ignoring timestamps). Any
+  difference refuses the undo (`undo_conflict`); undoing the later operation first makes it
+  possible again. Rows are reverted newest first, and undo refuses to leave a live entry pointing
+  at a deleted account or category. An undo cannot itself be undone.

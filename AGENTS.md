@@ -1,0 +1,200 @@
+# AGENTS.md: Pocketbook
+
+The single source of truth for anyone, human or AI (Claude Code, Codex, Cursor, …), contributing
+to this repository. `CLAUDE.md` and `GEMINI.md` only point here. Read this file, then
+[`docs/product.md`](docs/product.md) (what and why) and [`docs/design.md`](docs/design.md) (how it
+looks, reads and moves). Decisions and their reasons live in [`docs/decisions/`](docs/decisions/).
+
+## What Pocketbook is
+
+A mobile-first PWA for one person in Brazil, paid in USD (Deel → Husky → Brazilian bank), to track
+spending and saving and, above all, to **learn personal finance with joy, using their own
+numbers**. It runs on the owner's Mac mini and is reached only through Tailscale. An MCP server lets
+the owner's AI read and change data through the same business rules the UI uses.
+
+## Status
+
+Built in stages; see [`docs/roadmap.md`](docs/roadmap.md) for what exists now and what comes next.
+Do not build ahead of the roadmap without the owner's go-ahead.
+
+## Repository layout
+
+```
+apps/web          Next.js app: UI, server actions, /dev/motion           (exists)
+apps/mcp          MCP server (Streamable HTTP, token auth)               (stage 10)
+apps/worker       scheduled jobs: rates, recurring, insights             (stage 6–9)
+packages/core     business rules shared by web, mcp and worker           (exists)
+packages/db       Drizzle schema, SQL migrations, fictional seed         (stage 1)
+packages/content  glossary, lessons, simulator texts (pt-BR and en)      (stage 9)
+docs/             product brief, design, decisions (ADRs), roadmap, agents
+scripts/          bootstrap, check, secret scan
+compose.yaml      local development database (project `pocketbook-dev`)
+```
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `pnpm run bootstrap` | One-command setup of a fresh clone: `.env`, install, database, browsers |
+| `pnpm dev` | Run the app at http://localhost:3210 |
+| `pnpm build` | Production build |
+| `pnpm lint` / `pnpm format` | Biome check / fix (lint + format) |
+| `pnpm typecheck` | TypeScript 7 across all packages |
+| `pnpm test` | Vitest (unit and integration) |
+| `pnpm test:e2e` | Playwright on phone (WebKit) and desktop (Chromium) |
+| `pnpm secrets:scan` | gitleaks over history, changes and new files |
+| `pnpm db:up` / `pnpm db:down` | Start / stop the local database |
+| `pnpm check` | **Everything above, fail-fast. Run it before every commit.** |
+
+`db:migrate`, `db:seed` and `screenshots` are added in stages 1 and 2; keep this table current.
+
+Tooling notes: pnpm 12 downloads Node 26 for this project automatically (`devEngines.runtime`), so
+use `pnpm`, not `npm`. Docker (OrbStack on the owner's Mac) is required for the database and the
+secret scan. Turborepo runs tasks in strict environment mode: a task only sees the environment
+variables declared for it in `turbo.json` (`env` when the value changes the task's output,
+`passThroughEnv` otherwise), so declare every new variable there.
+
+## Before you commit
+
+1. `pnpm check` passes. `pnpm check --no-e2e` is fine while iterating, never for the final commit.
+2. Docs touched by the change are updated in the same commit: this file, the roadmap, an ADR for any
+   architectural decision, `docs/design.md` only to record a resolved decision.
+3. Conventional Commits (`feat(web): …`, `fix(core): …`, `docs: …`, `chore: …`, `test: …`, `ci: …`),
+   small and descriptive, English. Branches `type/short-name`; one pull request per roadmap stage.
+
+## Language rules
+
+- **Everything in code is English**: identifiers, files, folders, tables, columns, enums, API routes,
+  MCP tools, comments, tests, commits, branches, technical docs.
+- **Portuguese only in UI strings** (message files, pt-BR is the default locale, en is complete too)
+  **and educational content** (pt-BR and en).
+- Use the glossary below; never invent a second English name for a domain term.
+
+## Domain glossary (PT → code)
+
+| Portuguese | Code | Notes |
+|---|---|---|
+| lançamento | `transaction` | `kind`: `income`, `expense`, `transfer`, `adjustment` |
+| receita / despesa | `income` / `expense` | |
+| transferência | `transfer` | two linked transactions |
+| ajuste de saldo | `adjustment` | e.g. investment yield entered by hand |
+| conta | `account` | `type`: `checking`, `savings`, `investment`, `credit_card`, `cash`, `usd_wallet` |
+| saldo / patrimônio | `balance` / `net_worth` | |
+| fatura | `statement` | `closes_on`, `due_on` |
+| limite | `credit_limit` | |
+| parcela / compra parcelada | `installment` / `installment_plan` | |
+| à vista | `upfront` | |
+| rotativo | `revolving_credit` | |
+| categoria | `category` | |
+| a classificar | `uncategorized` | |
+| forma de pagamento | `payment_method` | `pix`, `debit`, `credit`, `boleto`, `cash` |
+| recorrente / assinatura | `recurrence` / `subscription` | |
+| orçamento | `budget` | |
+| meta / aporte | `goal` / `contribution` | |
+| reserva de emergência | `emergency_fund` | |
+| origem | `source` | `manual`, `mcp`, `import`, `open_finance`, `system` |
+| câmbio / conversão | `fx` / `fx_conversion` | |
+| cotação / cotação efetiva | `rate` / `effective_rate` | |
+| taxa (tarifa) / taxa de juros | `fee` / `interest_rate` | |
+| rendimento / imposto | `yield` / `tax` | |
+| descoberta / relatório | `insight` / `report` | |
+| lição / simulador / glossário | `lesson` / `simulator` / `glossary` | |
+| "como chegamos nesse número" | `breakdown` | step-by-step calculation of a metric |
+| operação / desfazer | `operation` / `undo` | |
+| pré-visualização | `preview` | |
+| chave de idempotência | `idempotency_key` | |
+| exclusão lógica | soft delete (`deleted_at`) | |
+| anotar (UI verb) | quick add / `createTransaction` | |
+
+Brazilian terms without an English equivalent keep their name in code, lowercase:
+`pix`, `boleto`, `cdi`, `selic`, `ipca`, `ptax`, `iof`, `cet`, `vet`, `fgc`, `tr`, `pj`, `pf`, `das`,
+`carne_leao`, `simples_nacional`.
+
+## Money rules (non-negotiable)
+
+- Money is **integer cents** with its **currency** stored next to it (`amount_cents` + `currency`).
+  Never floating point for amounts. Never `parseFloat`, `toFixed` or `Number * rate` on money.
+- Rates (FX, interest) are exact decimals (string in, scaled integer math), and every rounding is
+  explicit and tested. Simulators may compute rates in floating point but round to cents at each
+  defined step.
+- Format only at the edge, per locale: `R$ 1.234,56` (pt-BR), `$1,234.56` (en). The minus sign is
+  U+2212.
+- Transactions carry a signed amount per account (money out is negative). A transfer is two linked
+  rows; paying a card statement is a transfer from the paying account to the card account.
+- Business dates are calendar dates (`date`, no time) in `America/Sao_Paulo`.
+- Every money, statement, installment and FX rule ships with Vitest tests, including property tests
+  (for example: installments always add up to the total).
+
+## Architecture rules
+
+- **Business rules live in `packages/core`.** The UI (server actions), the MCP server and the worker
+  call core; none of them talks to the database on its own, and **the AI never touches the
+  database**.
+- Every write is an **operation**: who (owner, MCP token, system), `source`, optional
+  `idempotency_key`, and a before/after change log. That is what makes MCP changes auditable and
+  undoable, and repeated calls harmless.
+- Deletion is soft (`deleted_at`). Reads exclude deleted rows by default.
+- Transactions keep `source`, `external_id` and a `dedupe_key` so file import and Open Finance can be
+  added without schema surgery.
+- Single tenant: no `user_id` on domain tables (ADR 0006).
+- IDs are UUIDv7, generated in core.
+
+## Design, copy and motion
+
+- [`docs/design.md`](docs/design.md) is the source of truth for tokens, screens, flows, copy and
+  motion. Implement it as written; if something must change, record it there (resolutions section).
+- **Tone: joy and good humor, never judgment.** Expenses are never red. Celebrate real progress;
+  setbacks are information plus a next step. Humor never touches the numbers. Serious moments
+  (overdue statement, revolving credit, security, backups) stay clear and kind. See design §10.
+- Motion: tokens in one place, only `transform` and `opacity`, never delay an action,
+  reduced motion is reduced but never broken, Motion loaded lazily. See design §12 and `/dev/motion`.
+- Accessibility: touch targets ≥ 44px, contrast as computed in design §2.6, color never the only
+  signal, every gesture has a non-gesture alternative.
+- Nothing is investment advice, and the UI says so kindly where it matters.
+
+## How to add a feature
+
+1. Find it in the roadmap and the design doc; confirm the stage is current.
+2. Domain first: types and rules in `packages/core` with Vitest tests (money and dates especially).
+3. Schema changes in `packages/db` as a new SQL migration (never edit an applied one); update the
+   fictional seed.
+4. Expose it: server action and UI in `apps/web` (strings in both locales), and, when relevant, an
+   MCP tool in `apps/mcp` that calls the same core function.
+5. A Playwright test for any main flow, on phone and desktop.
+6. Docs: this file (commands, layout), roadmap status, an ADR if you made an architectural choice.
+7. `pnpm check`, then commit.
+
+## Security and privacy (this repository is public)
+
+- Never commit secrets, `.env`, real financial data, database dumps, or screenshots with real data.
+  Seed and example data are fictional.
+- Never commit Tailscale hostnames or IPs: they live in `.env` and in the owner's private homelab
+  repository. `pnpm secrets:scan` flags them.
+- Services bind to `127.0.0.1` or the Docker network only. Remote access is `tailscale serve`;
+  **never `tailscale funnel`**.
+- Backups are encrypted (ADR 0014). Do not add a code path that writes unencrypted data off the
+  machine.
+
+## Deployment
+
+Production runs on the owner's Mac mini as a service of their homelab (`~/services`), with its own
+compose project `pocketbook` (development uses `pocketbook-dev`). The Tailscale sidecar, boot order
+and homelab dashboard entry live in the private homelab repository and follow its `AGENTS.md`. Details
+arrive with stage 4 in `docs/operations.md`.
+
+## Agents
+
+- **Designer** ([`docs/agents/designer.md`](docs/agents/designer.md)): runs **at most twice in the
+  whole project**. Round 1 is done (`docs/design.md`). Round 2 is reserved for the final review of
+  screenshots (`docs/design-review.md`). Do not run it for anything else.
+- Do not create any other subagent without asking the owner first.
+
+## Never
+
+- Store money as floating point, or format money anywhere but the presentation edge.
+- Let the UI, the MCP server or a script write to the database without going through core.
+- Hard-delete user data.
+- Commit secrets, real data or tailnet names; use `tailscale funnel`.
+- Animate width, height, position or blur; make an action wait for an animation.
+- Write copy that scolds, shames or alarms.
+- Skip `pnpm check`, or change architecture without updating the docs.

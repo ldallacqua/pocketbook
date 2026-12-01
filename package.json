@@ -1,0 +1,34 @@
+{
+  "name": "pocketbook",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.13.1",
+      "onFail": "download"
+    }
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "turbo run typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "turbo run test:e2e",
+    "db:up": "docker compose up -d --wait db",
+    "db:down": "docker compose down",
+    "secrets:scan": "node scripts/secrets-scan.mjs",
+    "bootstrap": "node scripts/bootstrap.mjs",
+    "check": "node scripts/check.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "turbo": "2.11.13",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

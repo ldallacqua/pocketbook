@@ -2,7 +2,9 @@
 // operation touched has changed since, so it never overwrites later work.
 import { changeLog, type EntityType, operations, type TransactionRow } from "@pocketbook/db";
 import { asc, eq, sql } from "drizzle-orm";
+import { z } from "zod";
 import { DomainError, isDomainError } from "../errors";
+import { parseInput } from "../inputs";
 import type { WriteContext, WriteOptions } from "./context";
 import { sameState } from "./entities";
 import {
@@ -28,22 +30,28 @@ export type UndoResult = {
   entities: { entityType: EntityType; entityId: string }[];
 };
 
+const undoInput = z.object({ operationId: z.uuid() });
+
 export async function undoOperation(
   ctx: WriteContext,
-  input: { operationId: string },
+  input: z.input<typeof undoInput>,
   options: WriteOptions = {},
 ) {
-  const { operationId } = input;
+  const { operationId } = parseInput(undoInput, input);
   return runOperation(
     ctx,
     { kind: UNDO_KIND, params: { operationId }, request: input, undoesOperationId: operationId },
     options,
     async (op): Promise<UndoResult> => {
+      // NO KEY UPDATE, not UPDATE: this undo's own row references the target (foreign key), which
+      // takes a KEY SHARE lock on it. FOR UPDATE conflicts with that lock, so two concurrent undos
+      // of the same operation deadlocked; FOR NO KEY UPDATE serializes them instead, and the
+      // second one then sees `undone_at` and answers `already_undone`.
       const [target] = await op.tx
         .select()
         .from(operations)
         .where(eq(operations.id, operationId))
-        .for("update");
+        .for("no key update");
       if (!target) {
         throw new DomainError("not_found", "No operation with this id", { id: operationId });
       }

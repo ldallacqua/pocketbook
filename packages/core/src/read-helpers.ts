@@ -1,4 +1,17 @@
+import { isBusinessDate } from "./dates";
 import { DomainError } from "./errors";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Read functions take ids from the UI and the MCP server; a malformed one is a `validation`
+ * error, not a raw database error.
+ */
+export function assertId(value: string, field = "id"): string {
+  if (!UUID.test(value))
+    throw new DomainError("validation", `Invalid ${field}`, { [field]: value });
+  return value;
+}
 
 /**
  * Converts a SQL integer aggregate (Postgres returns `sum(bigint)` as text) into safe integer
@@ -21,7 +34,7 @@ export function encodeCursor(date: string, id: string): string {
 
 export function decodeCursor(cursor: string): { date: string; id: string } {
   const [date, id, ...rest] = cursor.split("_");
-  if (!date || !id || rest.length > 0) {
+  if (!date || !id || rest.length > 0 || !isBusinessDate(date) || !UUID.test(id)) {
     throw new DomainError("validation", "Invalid cursor", { cursor });
   }
   return { date, id };

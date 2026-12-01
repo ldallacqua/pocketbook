@@ -6,6 +6,7 @@ import {
   CATEGORY_KINDS,
   CURRENCIES,
   PAYMENT_METHODS,
+  TRANSACTION_KINDS,
   TRANSACTION_STATUSES,
 } from "@pocketbook/db/enums";
 import { z } from "zod";
@@ -26,16 +27,21 @@ const id = z.uuid();
 
 // Accounts -------------------------------------------------------------------------------------
 
-export const createAccountInput = z.object({
-  name,
-  type: z.enum(ACCOUNT_TYPES),
-  currency: z.enum(CURRENCIES),
-  institution: optionalText(80).nullish(),
-  /** Current balance when the account is added; stored as an opening adjustment. */
-  openingBalanceCents: cents.default(0),
-  /** Day the opening balance refers to; today when omitted. */
-  openingDate: businessDate.optional(),
-});
+export const createAccountInput = z
+  .object({
+    name,
+    type: z.enum(ACCOUNT_TYPES),
+    currency: z.enum(CURRENCIES),
+    institution: optionalText(80).nullish(),
+    /** Current balance when the account is added; stored as an opening adjustment. */
+    openingBalanceCents: cents.default(0),
+    /** Day the opening balance refers to; today when omitted. */
+    openingDate: businessDate.optional(),
+  })
+  .refine((input) => input.type !== "usd_wallet" || input.currency === "USD", {
+    path: ["currency"],
+    message: "A USD wallet holds US dollars",
+  });
 export type CreateAccountInput = z.input<typeof createAccountInput>;
 
 export const updateAccountInput = z.object({
@@ -125,6 +131,25 @@ export const updateTransactionInput = z.object({
   status: z.enum(TRANSACTION_STATUSES).optional(),
 });
 export type UpdateTransactionInput = z.input<typeof updateTransactionInput>;
+
+export const transactionFilterInput = z.object({
+  accountId: id.optional(),
+  /** A category id, or null for "A classificar" (income and expenses without a category). */
+  categoryId: id.nullable().optional(),
+  kind: z.enum(TRANSACTION_KINDS).optional(),
+  status: z.enum(TRANSACTION_STATUSES).optional(),
+  from: businessDate.optional(),
+  to: businessDate.optional(),
+  search: z
+    .string()
+    .trim()
+    .max(100)
+    .transform((value) => (value === "" ? undefined : value))
+    .optional(),
+  limit: z.int().min(1).max(200).default(50),
+  cursor: z.string().max(100).optional(),
+});
+export type TransactionFilterInput = z.input<typeof transactionFilterInput>;
 
 export const idInput = z.object({ id });
 export type IdInput = z.input<typeof idInput>;

@@ -13,7 +13,7 @@ import {
 } from "../inputs";
 import type { WriteContext, WriteOptions } from "../operations/context";
 import { runOperation } from "../operations/run";
-import { centsFromSql } from "../read-helpers";
+import { assertId, centsFromSql } from "../read-helpers";
 
 export type AccountWithBalance = AccountRow & { balanceCents: number };
 
@@ -164,7 +164,7 @@ export async function listAccounts(
 
 export async function getAccount(db: Executor, id: string): Promise<AccountWithBalance | null> {
   const [row] = await accountsWithBalance(db).where(
-    and(eq(accounts.id, id), isNull(accounts.deletedAt)),
+    and(eq(accounts.id, assertId(id)), isNull(accounts.deletedAt)),
   );
   return row ?? null;
 }

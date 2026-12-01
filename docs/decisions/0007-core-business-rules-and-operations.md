@@ -35,3 +35,11 @@ place to test rules.
   difference refuses the undo (`undo_conflict`); undoing the later operation first makes it
   possible again. Rows are reverted newest first, and undo refuses to leave a live entry pointing
   at a deleted account or category. An undo cannot itself be undone.
+- `runOperation` retries the whole transaction (up to 3 attempts) when Postgres aborts it for a
+  deadlock (`40P01`) or a serialization failure (`40001`). An operation's work can therefore run
+  more than once and must have no side effects outside the database transaction: no network
+  calls, no files, no messages.
+- Undo locks the target operation `FOR NO KEY UPDATE`: the undo's own row references it by
+  foreign key (a KEY SHARE lock), and `FOR UPDATE` made two concurrent undos of the same operation
+  deadlock. Verified on Postgres 18: 25 rounds of a double tap on undo give 25 undos and 25
+  `already_undone`, no errors.

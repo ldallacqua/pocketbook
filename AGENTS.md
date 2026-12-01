@@ -147,6 +147,10 @@ Brazilian terms without an English equivalent keep their name in code, lowercase
   undoable, and repeated calls harmless. A service is `fn(ctx, input, { idempotencyKey })` and
   writes only through the operation scope (`op.insert`, `op.update`, `op.softDelete`), which logs
   every change. Undo is refused when anything the operation touched changed since.
+- An operation's work **may run more than once** (it is retried after a deadlock), so it does
+  nothing outside the database transaction: no network calls, files or messages inside it. Fetch
+  first, then write. Validate every id and filter with the Zod schemas in `inputs.ts`, so bad
+  input is a `validation` error and never a raw database error.
 - Errors are `DomainError` with a `code` (`validation`, `not_found`, `in_use`, `undo_conflict`, …);
   the UI and MCP map codes to kind messages.
 - Integration tests run on PGlite (in-process Postgres) with `setupTestDatabase()` from

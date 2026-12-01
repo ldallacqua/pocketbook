@@ -2,11 +2,10 @@ import {
   type Executor,
   type TransactionKind,
   type TransactionRow,
-  type TransactionStatus,
   transactions,
 } from "@pocketbook/db";
 import { and, asc, desc, eq, gte, ilike, isNull, lte, sql } from "drizzle-orm";
-import { type BusinessDate, isBusinessDate } from "../dates";
+import type { BusinessDate } from "../dates";
 import { DomainError } from "../errors";
 import { newId } from "../ids";
 import {
@@ -17,13 +16,15 @@ import {
   type IdInput,
   idInput,
   parseInput,
+  type TransactionFilterInput,
+  transactionFilterInput,
   type UpdateTransactionInput,
   updateTransactionInput,
 } from "../inputs";
 import type { WriteContext, WriteOptions } from "../operations/context";
 import type { OperationScope } from "../operations/run";
 import { runOperation } from "../operations/run";
-import { decodeCursor, encodeCursor, likePattern } from "../read-helpers";
+import { assertId, decodeCursor, encodeCursor, likePattern } from "../read-helpers";
 
 /** Same account, day and signed amount: what makes two entries likely duplicates on import. */
 export function dedupeKey(occurredOn: BusinessDate, amountCents: number): string {
@@ -304,19 +305,7 @@ export async function deleteTransaction(
   );
 }
 
-export type TransactionFilter = {
-  accountId?: string;
-  /** A category id, or null for "A classificar" (income and expenses without a category). */
-  categoryId?: string | null;
-  kind?: TransactionKind;
-  status?: TransactionStatus;
-  from?: BusinessDate;
-  to?: BusinessDate;
-  search?: string;
-  /** 1 to 200, default 50. */
-  limit?: number;
-  cursor?: string;
-};
+export type TransactionFilter = TransactionFilterInput;
 
 export type TransactionPage = { items: TransactionRow[]; nextCursor: string | null };
 
@@ -325,14 +314,9 @@ export async function listTransactions(
   db: Executor,
   filter: TransactionFilter = {},
 ): Promise<TransactionPage> {
-  const limit = Math.min(Math.max(filter.limit ?? 50, 1), 200);
-  for (const date of [filter.from, filter.to]) {
-    if (date !== undefined && !isBusinessDate(date)) {
-      throw new DomainError("validation", "Invalid date filter", { date });
-    }
-  }
-  const cursor = filter.cursor ? decodeCursor(filter.cursor) : undefined;
-  const search = filter.search?.trim();
+  const { limit, ...where } = parseInput(transactionFilterInput, filter);
+  const cursor = where.cursor ? decodeCursor(where.cursor) : undefined;
+  const search = where.search;
   const t = transactions;
 
   const rows = await db
@@ -341,16 +325,16 @@ export async function listTransactions(
     .where(
       and(
         isNull(t.deletedAt),
-        filter.accountId ? eq(t.accountId, filter.accountId) : undefined,
-        filter.categoryId === null
+        where.accountId ? eq(t.accountId, where.accountId) : undefined,
+        where.categoryId === null
           ? and(isNull(t.categoryId), sql`${t.kind} in ('income', 'expense')`)
-          : filter.categoryId
-            ? eq(t.categoryId, filter.categoryId)
+          : where.categoryId
+            ? eq(t.categoryId, where.categoryId)
             : undefined,
-        filter.kind ? eq(t.kind, filter.kind) : undefined,
-        filter.status ? eq(t.status, filter.status) : undefined,
-        filter.from ? gte(t.occurredOn, filter.from) : undefined,
-        filter.to ? lte(t.occurredOn, filter.to) : undefined,
+        where.kind ? eq(t.kind, where.kind) : undefined,
+        where.status ? eq(t.status, where.status) : undefined,
+        where.from ? gte(t.occurredOn, where.from) : undefined,
+        where.to ? lte(t.occurredOn, where.to) : undefined,
         search ? ilike(t.description, likePattern(search)) : undefined,
         cursor ? sql`(${t.occurredOn}, ${t.id}) < (${cursor.date}, ${cursor.id})` : undefined,
       ),
@@ -370,6 +354,6 @@ export async function getTransaction(db: Executor, id: string): Promise<Transact
   const [row] = await db
     .select()
     .from(transactions)
-    .where(and(eq(transactions.id, id), isNull(transactions.deletedAt)));
+    .where(and(eq(transactions.id, assertId(id)), isNull(transactions.deletedAt)));
   return row ?? null;
 }

@@ -58,6 +58,31 @@ export type OperationSpec = {
 
 const MAX_IDEMPOTENCY_KEY_LENGTH = 200;
 
+/** Deadlock and serialization failure: Postgres asks the client to run the transaction again. */
+const RETRYABLE_SQLSTATES = new Set(["40P01", "40001"]);
+const MAX_ATTEMPTS = 3;
+
+/** The Postgres error behind `error`, which Drizzle wraps in its own query error. */
+function databaseError(error: unknown): { code: string; constraint?: string } | undefined {
+  let current: unknown = error;
+  for (let depth = 0; current && depth < 4; depth++) {
+    const candidate = current as {
+      code?: unknown;
+      constraint_name?: unknown;
+      constraint?: unknown;
+    };
+    if (typeof candidate.code === "string" && /^[0-9A-Z]{5}$/.test(candidate.code)) {
+      const constraint = candidate.constraint_name ?? candidate.constraint;
+      return {
+        code: candidate.code,
+        constraint: typeof constraint === "string" ? constraint : undefined,
+      };
+    }
+    current = (current as { cause?: unknown }).cause;
+  }
+  return undefined;
+}
+
 function normalizeKey(key: string | undefined): string | null {
   if (key === undefined) return null;
   const trimmed = key.trim();
@@ -163,8 +188,30 @@ function createScope(tx: Transaction, operationId: string): OperationScope {
  * Runs `work` as one operation. With an idempotency key, a repeated call (same actor, same key,
  * same request) returns the stored result without writing; the same key with a different request
  * is refused. `work` must return JSON-serializable data: replays read it back from the database.
+ * `work` may run more than once: a transaction Postgres aborts for a deadlock is retried whole.
  */
 export async function runOperation<T>(
+  ctx: WriteContext,
+  spec: OperationSpec,
+  options: WriteOptions,
+  work: (scope: OperationScope) => Promise<T>,
+): Promise<OperationOutcome<T>> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await attemptOperation(ctx, spec, options, work);
+    } catch (error) {
+      const database = databaseError(error);
+      if (database && RETRYABLE_SQLSTATES.has(database.code) && attempt < MAX_ATTEMPTS) continue;
+      if (database?.code === "23505" && database.constraint === "transactions_external_id_unique") {
+        // Two imports of the same row raced past the friendly check; the database caught it.
+        throw new DomainError("duplicate", "This entry was already imported");
+      }
+      throw error;
+    }
+  }
+}
+
+async function attemptOperation<T>(
   ctx: WriteContext,
   spec: OperationSpec,
   options: WriteOptions,

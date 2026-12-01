@@ -10,7 +10,7 @@ import {
   TRANSACTION_STATUSES,
 } from "@pocketbook/db/enums";
 import { z } from "zod";
-import { isBusinessDate } from "./dates";
+import { isBusinessDate, isMonth } from "./dates";
 import { DomainError } from "./errors";
 
 const cents = z.int();
@@ -150,6 +150,23 @@ export const transactionFilterInput = z.object({
   cursor: z.string().max(100).optional(),
 });
 export type TransactionFilterInput = z.input<typeof transactionFilterInput>;
+
+/** One month of the transactions list (design §6.3), with the list's filters. */
+export const monthListInput = z.object({
+  month: z.string().refine(isMonth, "Expected a month like 2026-11"),
+  accountId: id.optional(),
+  /** A category id, or null for "A classificar" (income and expenses without a category). */
+  categoryId: id.nullable().optional(),
+  kind: z.enum(TRANSACTION_KINDS).optional(),
+  /** Matches the description or the notes, or the amount when the text reads as one. */
+  search: z
+    .string()
+    .trim()
+    .max(100)
+    .transform((value) => (value === "" ? undefined : value))
+    .optional(),
+});
+export type MonthListInput = z.input<typeof monthListInput>;
 
 export const idInput = z.object({ id });
 export type IdInput = z.input<typeof idInput>;

@@ -7,5 +7,6 @@ export * from "./errors";
 export * from "./ids";
 export * from "./inputs";
 export * from "./locale";
+export * from "./money/entry";
 export * from "./money/format";
 export * from "./money/money";

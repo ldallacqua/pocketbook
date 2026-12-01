@@ -48,3 +48,12 @@ export function staggerDelay(kind: keyof typeof stagger, index: number): number 
   const { each, cap } = stagger[kind];
   return Math.min(index, cap - 1) * each;
 }
+
+/** Snap-back after a drag under reduced motion (M4, M5): the gesture works, the return is instant. */
+export const instantSnap = { bounceStiffness: 10_000, bounceDamping: 1_000 } as const;
+
+/** Detail content fades in after the shared box starts moving (M3). */
+export const detailContentDelay = 0.06;
+
+/** The tint over a newly saved row fades out over this long (M6). */
+export const savedHighlight = { duration: 1.2 } as const;

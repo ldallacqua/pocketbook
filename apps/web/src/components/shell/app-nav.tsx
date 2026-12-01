@@ -5,7 +5,15 @@ import { m } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useRef, useState } from "react";
 import { AppMark } from "@/app/app-mark";
+import { type EntryType, useQuickAdd } from "@/components/quick-add/context";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/menu";
 import { spring } from "@/lib/motion/tokens";
 import { cn } from "@/lib/utils";
 import {
@@ -17,7 +25,8 @@ import {
   TABS_RIGHT,
 } from "./nav-items";
 
-const ADD_HREF = "/transactions?add=expense" as const;
+/** Holding "+" this long opens the menu of entry types (design §5.2). */
+const LONG_PRESS_MS = 450;
 
 /** Bottom tab with the moving active pill (motion M9). */
 function Tab({ item, pathname, label }: { item: NavItem; pathname: string; label: string }) {
@@ -68,13 +77,7 @@ export function AppNav() {
             <Tab key={item.key} item={item} pathname={pathname} label={t(item.key)} />
           ))}
           <div className="flex flex-1 justify-center">
-            <Link
-              href={ADD_HREF}
-              aria-label={t("add")}
-              className="grid size-14 place-items-center rounded-full bg-primary text-primary-foreground transition-transform duration-(--duration-fast) active:scale-[0.96] calm:active:scale-100"
-            >
-              <Plus className="size-7" aria-hidden />
-            </Link>
+            <AddButton />
           </div>
           {TABS_RIGHT.map((item) => (
             <Tab key={item.key} item={item} pathname={pathname} label={t(item.key)} />
@@ -95,14 +98,7 @@ export function AppNav() {
         >
           <AppMark size={32} />
         </Link>
-        <Link
-          href={ADD_HREF}
-          aria-label={t("add")}
-          className="mb-3 flex h-11 items-center justify-center gap-2 rounded-lg bg-primary text-label text-primary-foreground hover:bg-primary-hover lg:justify-start lg:px-4"
-        >
-          <Plus className="size-5" aria-hidden />
-          <span className="hidden lg:inline">{t("addShort")}</span>
-        </Link>
+        <SideAddButton label={t("add")} short={t("addShort")} />
         {SIDEBAR_GROUPS.map((group, index) => (
           <div
             key={group[0]?.key}
@@ -142,5 +138,83 @@ function SideLink({ item, pathname, label }: { item: NavItem; pathname: string; 
       <Icon className="size-5" aria-hidden />
       <span className="max-lg:max-w-16 max-lg:truncate">{label}</span>
     </Link>
+  );
+}
+
+/**
+ * The "+" in the bottom bar: a tap opens the quick-add sheet as an expense; holding it (or the
+ * arrow keys) opens a menu with the other types.
+ */
+function AddButton() {
+  const t = useTranslations("nav");
+  const kinds = useTranslations("entryKinds");
+  const quickAdd = useQuickAdd();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const longPressed = useRef(false);
+  const stop = () => clearTimeout(timer.current);
+
+  return (
+    <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={t("add")}
+          onPointerDown={(event) => {
+            // Keep Radix from toggling the menu on press; a tap is the sheet, a hold the menu.
+            event.preventDefault();
+            longPressed.current = false;
+            stop();
+            timer.current = setTimeout(() => {
+              longPressed.current = true;
+              setMenuOpen(true);
+            }, LONG_PRESS_MS);
+          }}
+          onPointerUp={stop}
+          onPointerLeave={stop}
+          onPointerCancel={stop}
+          onContextMenu={(event) => event.preventDefault()}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              quickAdd.open("expense");
+            }
+          }}
+          onClick={() => {
+            if (longPressed.current) {
+              longPressed.current = false;
+              return;
+            }
+            quickAdd.open("expense");
+          }}
+          className="grid size-14 place-items-center rounded-full bg-primary text-primary-foreground transition-transform duration-(--duration-fast) select-none active:scale-[0.96] calm:active:scale-100 [-webkit-touch-callout:none]"
+        >
+          <Plus className="size-7" aria-hidden />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="center" className="min-w-44">
+        {(["expense", "income", "transfer"] as const satisfies readonly EntryType[]).map((type) => (
+          <DropdownMenuItem key={type} onSelect={() => quickAdd.open(type)}>
+            {kinds(type)}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function SideAddButton({ label, short }: { label: string; short: string }) {
+  const quickAdd = useQuickAdd();
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-keyshortcuts="N"
+      onClick={() => quickAdd.open("expense")}
+      className="mb-3 flex h-11 items-center justify-center gap-2 rounded-lg bg-primary text-label text-primary-foreground transition-[background-color,transform] duration-(--duration-fast) hover:bg-primary-hover active:scale-[0.96] calm:active:scale-100 lg:justify-start lg:px-4"
+    >
+      <Plus className="size-5" aria-hidden />
+      <span className="hidden lg:inline">{short}</span>
+    </button>
   );
 }

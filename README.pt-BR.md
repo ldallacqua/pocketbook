@@ -7,7 +7,7 @@ aprenda finanças com os seus próprios números, sem culpa e sem julgamento.
 Roda num Mac em casa, acessível só pela Tailscale, com um servidor MCP para a sua IA ler e anotar
 dados por você.
 
-> **Situação:** começo do desenvolvimento. As etapas 0 e 1 de 11 (fundação e núcleo do dinheiro)
+> **Situação:** começo do desenvolvimento. As etapas 0 a 2 de 11 (fundação, núcleo do dinheiro e casca do app)
 > estão prontas. Veja o [roadmap](docs/roadmap.md) (em inglês). English version:
 > [README.md](README.md).
 

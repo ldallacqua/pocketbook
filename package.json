@@ -21,6 +21,10 @@
     "test:e2e": "turbo run test:e2e",
     "db:up": "docker compose up -d --wait db",
     "db:down": "docker compose down",
+    "db:generate": "pnpm --filter @pocketbook/db run generate",
+    "db:migrate": "pnpm --filter @pocketbook/db run migrate",
+    "db:seed": "pnpm --filter @pocketbook/core run seed",
+    "db:reset": "docker compose down --volumes && pnpm db:up && pnpm db:migrate && pnpm db:seed",
     "secrets:scan": "node scripts/secrets-scan.mjs",
     "bootstrap": "node scripts/bootstrap.mjs",
     "check": "node scripts/check.mjs"

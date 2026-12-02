@@ -278,7 +278,8 @@ function QuickAddForm({
   const kind = draft.type === "transfer" ? null : draft.type;
   const kindContext = kind ? context[kind] : null;
   const category = draft.categoryId ? categoriesById.get(draft.categoryId) : undefined;
-  const cents = fine ? parseAmountInput(draft.text) : draft.cents;
+  // An empty field is "nothing typed yet": it gets the zero message, not "that looks wrong".
+  const cents = fine ? (draft.text.trim() === "" ? 0 : parseAmountInput(draft.text)) : draft.cents;
 
   const patch = (next: Partial<Draft>) => {
     setProblem(null);
@@ -352,6 +353,7 @@ function QuickAddForm({
     }
     if (cents === 0) {
       setProblem("zero");
+      amountInput.current?.focus();
       return;
     }
     if (!draft.accountId) return;

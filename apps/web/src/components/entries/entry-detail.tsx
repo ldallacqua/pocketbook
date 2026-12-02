@@ -63,12 +63,15 @@ export function EntryDetail({
   const params = useSearchParams();
   const desktop = useMediaQuery(DESKTOP_QUERY);
   const [editing, setEditing] = useState(params.get("edit") === "1");
-  // Beside the list on desktop the layer is a panel: it closes to the list, not back in history.
+  // Beside the list on desktop the layer is a panel.
   const mode: Variant = variant === "layer" && desktop ? "panel" : variant;
 
+  // The layer and the panel always sit on top of the list in history (rows swap the panel with a
+  // replace), so they close with back: no fetch, and the list comes back as it was left. A push
+  // here could also be dropped by the router while a revalidation's prefetch is still in flight.
   const close = () => {
-    if (mode === "layer") router.back();
-    else router.push(closeHref as Route, { scroll: false });
+    if (mode === "page") router.push(closeHref as Route, { scroll: false });
+    else router.back();
   };
 
   useEffect(() => {
@@ -216,7 +219,10 @@ function ReadView({
   }
 
   async function remove() {
+    // Close first: nothing waits on the server, and the list (where the undo toast belongs) is
+    // already back when the deletion lands.
     setBusy(true);
+    onDeleted();
     const result = await deleteEntry(entry.id).catch(() => null);
     setBusy(false);
     if (!result?.ok) {
@@ -224,7 +230,6 @@ function ReadView({
       return;
     }
     undoToast(toastT("deleted"), result.operationId);
-    onDeleted();
   }
 
   function duplicate() {
@@ -426,7 +431,7 @@ function EditForm({
   const category = categories.find((option) => option.id === categoryId);
 
   async function save() {
-    const cents = parseAmountInput(amount);
+    const cents = amount.trim() === "" ? 0 : parseAmountInput(amount);
     if (cents === null) return setProblem("invalid");
     if (cents === 0) return setProblem("zero");
     const sign = entry.kind === "adjustment" && entry.amountCents < 0 ? -1 : 1;

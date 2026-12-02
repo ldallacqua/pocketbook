@@ -15,7 +15,8 @@ export default async function EntryDetailPage({
   return (
     <div className="mx-auto max-w-xl">
       <EntryDetail
-        key={`${id}:${data.detail?.transaction.updatedAt ?? ""}`}
+        // Keyed by id only: a refresh after a change must not close an edit the owner just opened.
+        key={id}
         {...data}
         closeHref={listHrefFrom(query)}
         variant="page"

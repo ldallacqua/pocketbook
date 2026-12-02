@@ -1,10 +1,13 @@
 "use client";
 
-import { AnimatePresence, m } from "motion/react";
+import { AnimatePresence, m, useIsPresent } from "motion/react";
+// A Next internal, used only to keep a leaving detail on screen; e2e/transactions.spec.ts
+// fails if a Next upgrade breaks it (the detail would vanish instead of shrinking away).
+import { LayoutRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useContext, useState } from "react";
 import { useReducedMotionPreference } from "@/lib/motion/provider";
-import { detailContentDelay, duration, spring } from "@/lib/motion/tokens";
+import { detailContentDelay, duration, ease, spring } from "@/lib/motion/tokens";
 import { DESKTOP_QUERY, useMediaQuery } from "@/lib/use-media-query";
 
 const DETAIL_PATH = /^\/transactions\/[0-9a-f-]{36}$/i;
@@ -21,11 +24,26 @@ export function DetailPresence({ children }: { children: ReactNode }) {
   return (
     <AnimatePresence>
       {open && (
-        <div key={desktop ? "panel" : pathname} className="contents">
-          {children}
-        </div>
+        <KeepRouteWhileLeaving key={desktop ? "panel" : pathname}>{children}</KeepRouteWhileLeaving>
       )}
     </AnimatePresence>
+  );
+}
+
+/**
+ * A slot renders whatever the router state in context says, so a detail kept mounted while it
+ * leaves would already show the new, empty slot and vanish. While present this passes the live
+ * state through (switching rows on desktop updates the panel); once leaving, the last one.
+ */
+function KeepRouteWhileLeaving({ children }: { children: ReactNode }) {
+  const route = useContext(LayoutRouterContext);
+  const present = useIsPresent();
+  const [kept, setKept] = useState(route);
+  if (present && kept !== route) setKept(route);
+  return (
+    <LayoutRouterContext.Provider value={present ? route : kept}>
+      {children}
+    </LayoutRouterContext.Provider>
   );
 }
 
@@ -80,14 +98,19 @@ export function DetailLayer({ id, children }: { id: string; children: ReactNode 
         aria-hidden
         className="absolute inset-0 origin-top-left bg-background"
         variants={{
+          // Leaving, the box also dissolves, so the row shows again before the spring settles.
           from: () =>
-            shared ? { ...(rowBox(id) ?? origin), opacity: 1 } : { ...FULL, opacity: 0 },
+            shared ? { ...(rowBox(id) ?? origin), opacity: 0 } : { ...FULL, opacity: 0 },
           full: { ...FULL, opacity: 1 },
         }}
         initial={shared ? { ...origin, opacity: 1 } : { ...FULL, opacity: 0 }}
         animate="full"
         exit="from"
-        transition={shared ? spring.gentle : { duration: duration.fast }}
+        transition={
+          shared
+            ? { ...spring.gentle, opacity: { duration: duration.slow, ease: ease.exit } }
+            : { duration: duration.fast }
+        }
       />
       <m.div
         initial={{ opacity: 0 }}

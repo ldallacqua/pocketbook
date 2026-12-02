@@ -8,4 +8,7 @@ export * from "./categories/service";
 export * from "./operations/context";
 export * from "./operations/read";
 export { UNDO_KIND, type UndoResult, undoOperation } from "./operations/undo";
+export * from "./transactions/detail";
+export * from "./transactions/month";
+export * from "./transactions/quick-add";
 export * from "./transactions/service";

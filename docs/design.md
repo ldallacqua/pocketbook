@@ -2090,3 +2090,19 @@ Available behind login (linked from Ajustes > Sobre), works on the phone.
 | 8 | A goal is a **virtual allocation** over existing accounts, optionally linked to one account. |
 | 9 | Budget month = **calendar month**. |
 | 10 | No automatic rollover; the month-close card offers to move the leftover to a goal. |
+
+### Resolutions (stage 3 build, 2026-12-02)
+
+Where §6.3–§6.5 left a choice open or two lines disagreed, this is what was built.
+
+| # | Decision |
+|---|---|
+| 11 | Long-press on a row opens the actions menu (as on desktop right-click). Bulk selection ("Mudar categoria" for many rows) is deferred; when it comes, it starts from that menu ("Selecionar"). |
+| 12 | The "Resumo" segment (month-over-month chart on phone) arrives with the dashboard (stage 8). |
+| 13 | Date in the sheet: chips "Hoje", "Ontem" and "Outra data", which opens the native date picker (no custom `Calendar`). |
+| 14 | Search covers the month on screen, by description, note or amount ("67,80" finds R$ 67,80); a new month clears it. |
+| 15 | Month totals: one card, a column each for "Entrou", "Saiu", "Sobrou" and a row per currency (BRL first). Transfers are not income or expense. |
+| 16 | Desktop: while the detail panel is open, the "Conta" column steps aside; picking another row swaps the panel; closing returns to the list. |
+| 17 | Toasts are in-house (ADR 0011), not Sonner. |
+| 18 | Saving with an empty amount field says the zero message, same as the keypad at R$ 0,00. |
+| 19 | Arrive with their stages: installments row (5), "Câmbio" type (7), the budget line in the save confirmation (6). |

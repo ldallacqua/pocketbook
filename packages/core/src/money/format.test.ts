@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { formatMoney, MINUS_SIGN } from "./format";
+import { formatMoney, formatMoneyName, formatMoneyParts, MINUS_SIGN } from "./format";
 import { money } from "./money";
 
 const NBSP = " ";
@@ -48,5 +48,48 @@ describe("formatMoney", () => {
       }),
       { numRuns: 1000 },
     );
+  });
+});
+
+describe("formatMoneyParts", () => {
+  it("splits the formatted text without changing it", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: -1_000_000_000, max: 1_000_000_000 }),
+        fc.constantFrom("pt-BR" as const, "en" as const),
+        fc.constantFrom("BRL" as const, "USD" as const),
+        fc.constantFrom("auto" as const, "always" as const, "never" as const),
+        (cents, locale, currency, sign) => {
+          const amount = money(cents, currency);
+          const parts = formatMoneyParts(amount, locale, sign);
+          expect(parts.map((part) => part.value).join("")).toBe(formatMoney(amount, locale, sign));
+        },
+      ),
+    );
+  });
+
+  it("keeps the integer with its group separators in one part", () => {
+    expect(formatMoneyParts(money(-123_456, "BRL"), "pt-BR")).toEqual([
+      { type: "sign", value: MINUS_SIGN },
+      { type: "currency", value: "R$" },
+      { type: "literal", value: NBSP },
+      { type: "integer", value: "1.234" },
+      { type: "decimal", value: "," },
+      { type: "fraction", value: "56" },
+    ]);
+    expect(formatMoneyParts(money(4590, "USD"), "en", "always")).toEqual([
+      { type: "sign", value: "+" },
+      { type: "currency", value: "$" },
+      { type: "integer", value: "45" },
+      { type: "decimal", value: "." },
+      { type: "fraction", value: "90" },
+    ]);
+  });
+});
+
+describe("formatMoneyName", () => {
+  it("spells the currency out, without a sign", () => {
+    expect(formatMoneyName(money(-4590, "BRL"), "pt-BR")).toMatch(/^45,90 reais/i);
+    expect(formatMoneyName(money(4590, "USD"), "en")).toBe("45.90 US dollars");
   });
 });

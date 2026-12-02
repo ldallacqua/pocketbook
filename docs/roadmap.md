@@ -8,7 +8,7 @@ and its docs are updated. "Owner tests" marks where the owner tries it for real.
 | 0 | Foundation | Public repo, monorepo, AGENTS.md, ADRs, `pnpm check`, local Postgres, bootstrap, CI | | done |
 | 1 | Money core | `Money`, formatting, schema and migrations, operations (idempotency, change log, undo), accounts/categories/transactions in core, fictional seed | | done |
 | 2 | App shell | Login (password + passkey), i18n, theme tokens, motion tokens + LazyMotion, navigation, PWA, `/dev/motion` skeleton, `pnpm screenshots` | | done |
-| 3 | Transactions | Quick-add sheet with keypad, animated list, swipe actions, detail, filters, undo | | |
+| 3 | Transactions | Quick-add sheet with keypad, animated list, swipe actions, detail, filters, undo | | done |
 | 4 | Live on the Mac | Production compose, homelab integration (Tailscale sidecar, `svc`, dashboard), restic backups with a tested restore, `docs/operations.md` | Install the PWA and start using it | |
 | 5 | Credit cards | Statements, installments, holidays, paying a statement, limit | With a real statement | |
 | 6 | Planning | Recurring expenses and subscriptions, budgets, goals | | |
@@ -19,6 +19,10 @@ and its docs are updated. "Owner tests" marks where the owner tries it for real.
 | 11 | Wrap-up | Screenshots → designer round 2 → fixes; motion review; README (en/pt-BR) complete | `/dev/motion` on the phone | |
 
 Backups are live (stage 4) before any real data is entered.
+
+Moved out of stage 3 (design resolutions 11–19): bulk selection on the list; the phone "Resumo"
+chart (stage 8); animated totals with NumberFlow (M1, stage 8); installments in the sheet (stage 5);
+the "Câmbio" type (stage 7); the budget line in the save confirmation (stage 6).
 
 ## Definition of done (MVP)
 

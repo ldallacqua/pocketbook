@@ -35,7 +35,7 @@ const CATALOG = [
   "M18",
 ] as const;
 /** Catalog rows already used somewhere in the app. */
-const IN_USE = new Set(["M9", "M10", "M15"]);
+const IN_USE = new Set(["M2", "M3", "M4", "M5", "M6", "M9", "M10", "M11", "M15", "M16"]);
 
 function SpringRow({ name, slowdown }: { name: SpringName; slowdown: number }) {
   const t = useTranslations("devMotion");

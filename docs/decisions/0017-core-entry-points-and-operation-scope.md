@@ -30,3 +30,13 @@ the build, and a service that writes without logging breaks undo and the audit t
 
 The compiler and the bundler keep database code out of the client. Nothing can write around the
 change log without visibly bypassing the scope.
+
+## Implementation notes (stage 3, 2026-12-02)
+
+- Read models that client components render (`MonthList`, `ListedTransaction`,
+  `TransactionDetail`, `QuickAddContext`, …) are declared next to their queries in the server
+  modules and re-exported from `@pocketbook/core` with `export type` only: the client gets the
+  shapes, never the query code.
+- Amount entry is pure core (`money/entry.ts`): the cents-first keypad (`pressKeypad`) and the
+  typed field (`parseAmountInput`, where three digits after a separator are a thousands group, so
+  "45,999" is R$ 45.999,00), both tested against `formatMoney` with property tests.

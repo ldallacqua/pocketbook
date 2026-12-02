@@ -23,6 +23,9 @@ Do not build ahead of the roadmap without the owner's go-ahead.
 apps/web          Next.js app: UI, server actions, auth, /dev/motion     (exists)
                     src/app/(auth)  login, first-run welcome (no navigation)
                     src/app/(app)   everything behind login, inside the app shell
+                      transactions/   month list, detail (`@detail` intercepts it over the list), actions.ts
+                    src/components  ui/ (shadcn-style), shell/, quick-add/ (sheet, keypad,
+                                    pending store), entries/ (rows, list, detail), toast/
                     src/server      db connection, Better Auth, session guard (server-only)
                     src/lib/motion  motion tokens, LazyMotion provider
                     messages/       pt-BR.json and en.json (UI strings)
@@ -75,7 +78,20 @@ Web app notes:
 - UI strings live in `messages/pt-BR.json` and `messages/en.json`, typed: a missing key is a type
   error, and a unit test fails if the two files differ in keys or `{arguments}`.
 - Components follow shadcn/ui on Radix (`src/components/ui`), with the design's tokens and focus.
-- e2e tests run with `locale: "pt-BR"`; the app preselects the device language.
+- e2e tests run with `locale: "pt-BR"`; the app preselects the device language. Phone and desktop
+  run in parallel on one database: a test that writes gives its entries names unique to the
+  project, repeat and retry, and waits for hydration before tapping (see `open()` in
+  `e2e/transactions.spec.ts`; the shell hydrates before the page).
+- Server actions live next to their route (`actions.ts`): `requireOwner()`, one core call, and a
+  plain `ActionResult` (`{ ok: true, … }` or `{ ok: false, code }` with the `DomainError` code),
+  never a thrown error. The UI maps codes to kind toasts. Writes that a retry could repeat carry an
+  idempotency key from the client.
+- Every write shows a toast with "Desfazer" (`showToast` from `src/components/toast/store`), which
+  calls `undoOperation` through a server action. Quick add is optimistic: the row appears at once
+  from the pending store (`src/components/quick-add/pending.ts`) and keeps its identity when the
+  saved one replaces it. Open the sheet with `useQuickAdd().open(type, prefill)`, `N`, or `?add=`.
+- `cn()` (tailwind-merge) knows the design's type scale (`text-money-hero`, `text-title-1`, …).
+  Add a new `text-*` size to `src/lib/utils.ts` too, or `cn` drops the text color next to it.
 
 ## Before you commit
 
@@ -195,7 +211,9 @@ Brazilian terms without an English equivalent keep their name in code, lowercase
   - Reduced versions use the `calm:` variant (OS setting **or** "Reduzir sempre"), never
     `motion-reduce:`, which only knows the OS.
   - Route changes crossfade the content column through React's `<ViewTransition>` (class `page`,
-    styled in `globals.css`); the root is not captured, so the navigation stays live.
+    styled in `globals.css`); the root is not captured, so the navigation stays live. Screens with
+    their own motion between URLs (the transactions list and its detail) opt out with
+    `<ViewTransition default="none">`.
   - `/dev/motion` lists M1–M18; mark a row "in use" (`IN_USE`) when a screen implements it.
 - Accessibility: touch targets ≥ 44px, contrast as computed in design §2.6, color never the only
   signal, every gesture has a non-gesture alternative.

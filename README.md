@@ -7,7 +7,7 @@ finance with your own numbers, without guilt or judgment.
 Self-hosted on a Mac at home, reachable only through Tailscale, with an MCP server so your AI
 assistant can read and record data for you.
 
-> **Status:** early development. Stages 0 to 2 of 11 (foundation, money core, app shell) are done. See the
+> **Status:** early development. Stages 0 to 3 of 11 (foundation, money core, app shell, transactions) are done. See the
 > [roadmap](docs/roadmap.md).
 > Leia em português: [README.pt-BR.md](README.pt-BR.md).
 

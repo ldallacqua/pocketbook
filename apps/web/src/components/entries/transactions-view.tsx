@@ -43,6 +43,7 @@ import {
 import { useReducedMotionPreference } from "@/lib/motion/provider";
 import { duration, spring } from "@/lib/motion/tokens";
 import { DESKTOP_QUERY, useMediaQuery } from "@/lib/use-media-query";
+import { cn } from "@/lib/utils";
 import { EntryRow, EntryTableRow, type ListRow, type RowActions, type RowView } from "./entry-row";
 
 export type ListFilters = {
@@ -155,6 +156,10 @@ export function TransactionsView({
   const selfHref = listHref(list.month, filters, currentMonth);
   const query = selfHref.includes("?") ? selfHref.slice(selfHref.indexOf("?")) : "";
   const selectedId = pathname.startsWith("/transactions/") ? pathname.split("/")[2] : undefined;
+  const showAccount = !selectedId;
+  // With the desktop panel open, picking another row swaps the panel instead of stacking history,
+  // so closing it (history back) always returns to the list.
+  const panelOpen = desktop && Boolean(selectedId);
 
   const rows = useMemo(() => {
     const serverIds = new Set(list.items.map((item) => item.id));
@@ -190,10 +195,11 @@ export function TransactionsView({
   };
 
   const actions: RowActions = {
-    onEdit: (row) =>
-      router.push(`/transactions/${row.id}${query}${query ? "&" : "?"}edit=1` as Route, {
-        scroll: false,
-      }),
+    onEdit: (row) => {
+      const href = `/transactions/${row.id}${query}${query ? "&" : "?"}edit=1` as Route;
+      if (panelOpen) router.replace(href, { scroll: false });
+      else router.push(href, { scroll: false });
+    },
     onDuplicate: (row) => {
       if (row.kind === "transfer") {
         const outgoing = row.amountCents < 0;
@@ -350,12 +356,17 @@ export function TransactionsView({
               <th scope="col" className="py-2 font-semibold">
                 {t("description")}
               </th>
-              <th scope="col" className="w-[20%] py-2 font-semibold">
+              <th
+                scope="col"
+                className={cn("py-2 font-semibold", showAccount ? "w-[20%]" : "w-[32%]")}
+              >
                 {t("category")}
               </th>
-              <th scope="col" className="w-[20%] py-2 font-semibold">
-                {t("account")}
-              </th>
+              {showAccount && (
+                <th scope="col" className="w-[20%] py-2 font-semibold">
+                  {t("account")}
+                </th>
+              )}
               <th scope="col" className="w-32 py-2 pr-2 text-right font-semibold">
                 {t("amount")}
               </th>
@@ -374,6 +385,8 @@ export function TransactionsView({
                   actions={actions}
                   dateLabel={formatDayMonth(row.occurredOn, locale)}
                   selected={row.id === selectedId}
+                  showAccount={showAccount}
+                  replace={panelOpen}
                 />
               ))}
             </AnimatePresence>
@@ -539,35 +552,62 @@ function FilterMenu({
   );
 }
 
+/** One card for the month: a column each for in, out and left, a row per currency (BRL first). */
 function Totals({ totals }: { totals: MonthList["totals"] }) {
   const t = useTranslations("transactions");
+  const several = totals.length > 1;
   return (
-    <section aria-label={t("totals")} className="flex flex-col gap-2">
-      {totals.map((total) => (
-        <dl
-          key={total.currency}
-          className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-card px-4 py-3 dark:bg-muted/40"
-        >
-          <div className="flex min-w-0 flex-col">
-            <dt className="text-caption text-muted-foreground">{t("income")}</dt>
-            <dd>
-              <Money cents={total.incomeCents} currency={total.currency} tone="income" size="sm" />
-            </dd>
-          </div>
-          <div className="flex min-w-0 flex-col">
-            <dt className="text-caption text-muted-foreground">{t("expense")}</dt>
-            <dd>
-              <Money cents={total.expenseCents} currency={total.currency} size="sm" />
-            </dd>
-          </div>
-          <div className="flex min-w-0 flex-col">
-            <dt className="text-caption text-muted-foreground">{t("net")}</dt>
-            <dd>
-              <Money cents={total.netCents} currency={total.currency} size="sm" />
-            </dd>
-          </div>
-        </dl>
-      ))}
+    <section
+      aria-label={t("totals")}
+      className="rounded-xl border border-border bg-card px-4 py-3 dark:bg-muted/40"
+    >
+      <table className="w-full table-fixed border-collapse">
+        <thead>
+          <tr className="text-left text-caption text-muted-foreground">
+            <td className={several ? "w-12" : "hidden"} />
+            <th scope="col" className="pb-0.5 font-normal">
+              {t("income")}
+            </th>
+            <th scope="col" className="pb-0.5 font-normal">
+              {t("expense")}
+            </th>
+            <th scope="col" className="pb-0.5 font-normal">
+              {t("net")}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {totals.map((total, index) => (
+            <tr
+              key={total.currency}
+              className={cn(index > 0 && "border-t border-border/60", "[&>*]:py-0.5")}
+            >
+              <th
+                scope="row"
+                className={
+                  several ? "text-left text-caption font-semibold text-muted-foreground" : "sr-only"
+                }
+              >
+                {total.currency}
+              </th>
+              <td className="min-w-0">
+                <Money
+                  cents={total.incomeCents}
+                  currency={total.currency}
+                  tone="income"
+                  size="sm"
+                />
+              </td>
+              <td className="min-w-0">
+                <Money cents={total.expenseCents} currency={total.currency} size="sm" />
+              </td>
+              <td className="min-w-0">
+                <Money cents={total.netCents} currency={total.currency} size="sm" />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }

@@ -308,6 +308,8 @@ export function EntryTableRow({
   actions,
   dateLabel,
   selected,
+  showAccount,
+  replace,
   ref,
 }: {
   row: ListRow;
@@ -315,6 +317,10 @@ export function EntryTableRow({
   actions: RowActions;
   dateLabel: string;
   selected: boolean;
+  /** Off while the detail panel is open, so descriptions keep their room. */
+  showAccount: boolean;
+  /** While the panel is open, opening another row replaces the history entry. */
+  replace: boolean;
   ref?: Ref<HTMLTableRowElement>;
 }) {
   const t = useTranslations("transactions");
@@ -351,6 +357,7 @@ export function EntryTableRow({
                 <Link
                   href={view.href as never}
                   scroll={false}
+                  replace={replace}
                   className="truncate text-label outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
                 >
                   {view.title}
@@ -368,14 +375,16 @@ export function EntryTableRow({
           <td className="max-w-0 truncate pr-3 text-muted-foreground">
             {row.kind === "transfer" ? "" : view.categoryLabel}
           </td>
-          <td className="max-w-0 truncate pr-3 text-muted-foreground">
-            {row.kind === "transfer"
-              ? t("transferRoute", {
-                  from: view.account?.name ?? "",
-                  to: view.counterpart?.name ?? "",
-                })
-              : view.account?.name}
-          </td>
+          {showAccount && (
+            <td className="max-w-0 truncate pr-3 text-muted-foreground">
+              {row.kind === "transfer"
+                ? t("transferRoute", {
+                    from: view.account?.name ?? "",
+                    to: view.counterpart?.name ?? "",
+                  })
+                : view.account?.name}
+            </td>
+          )}
           <td className="pr-2 text-right">
             <Money
               cents={amountOf(row)}
